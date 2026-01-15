@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FNAF: ULTIMATE SPRITE EDITION</title>
+    <style>
+        /* --- GLOBAL SETUP --- */
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+            cursor: crosshair; 
+            user-select: none; 
+        }
+
+        body { 
+            background: #000; 
+            color: #fff; 
+            font-family: 'Courier New', monospace; 
+            overflow: hidden; 
+        }
+
+        /* --- VISUAL EFFECTS --- */
+        #static-overlay { 
+            position: absolute; 
+            inset: 0; 
+            opacity: 0.2; 
+            pointer-events: none; 
+            z-index: 10; 
+            background: url('https://media.giphy.com/media/oEI9uWUic979u/giphy.gif'); 
+            background-size: cover; 
+            display: none; 
+        }
+
+        @keyframes shake { 
+            0% { transform: translate(3px,3px); } 
+            100% { transform: translate(-3px,-3px); } 
+        }
+
+        /* --- UI & SCREENS --- */
+        .screen { 
+            position: fixed; 
+            inset: 0; 
+            display: none; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            z-index: 5000; 
+            background: #000; 
+            border: 10px double #222; 
+        }
+
+        .menu-btn { 
+            background: #111; 
+            border: 2px solid #444; 
+            color: #aaa; 
+            font-size: 18px; 
+            margin: 10px; 
+            padding: 15px; 
+            cursor: pointer; 
+            width: 320px; 
+            transition: 0.2s; 
+            text-align: left; 
+        }
+
+        .menu-btn:hover { 
+            background: #222; 
+            color: #fff; 
+            border-color: #2ecc71; 
+            padding-left: 25px; 
+        }
+
+        /* --- THE OFFICE --- */
+        #game-screen { 
+            width: 100vw; 
+            height: 100vh; 
+            background: #111; 
+            position: relative; 
+            display: none; 
+        }
+
+        .door-hall { 
+            position: absolute; 
+            top: 10%; 
+            width: 25%; 
+            height: 80%; 
+            border: 4px solid #333; 
+            background: #000; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            overflow: hidden; 
+        }
+
+        #left-hall { left: 5%; border-right: none; } 
+        #right-hall { right: 5%; border-left: none; }
+        
+        .light-on { 
+            background: #444 !important; 
+            box-shadow: inset 0 0 100px #666; 
+        }
+
+        .door-block { 
+            position: absolute; 
+            top: 0; 
+            width: 100%; 
+            height: 0%; 
+            background: #222; 
+            transition: height 0.3s ease-in; 
+            border-bottom: 10px solid #444; 
+            z-index: 20; 
+        }
+
+        .door-block.closed { height: 100%; }
+
+        /* --- ANIMATRONICS --- */
+        .sprite { 
+            width: 100%; 
+            height: auto; 
+            display: none; 
+            z-index: 5; 
+            position: relative; 
+        }
+
+        /* --- CAMERA SYSTEM --- */
+        #camera-feed { 
+            position: fixed; 
+            inset: 0; 
+            background: #000; 
+            z-index: 1500; 
+            display: none; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+        }
+
+        #cam-display { 
+            width: 85%; 
+            height: 75%; 
+            border: 2px solid #2ecc71; 
+            background: #050505; 
+            position: relative; 
+            overflow: hidden; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+        
+        #hud { 
+            position: fixed; 
+            top: 20px; 
+            right: 30px; 
+            text-align: right; 
+            z-index: 2000; 
+        }
+
+        #scare-layer { 
+            position: fixed; 
+            inset: 0; 
+            background: #000; 
+            z-index: 10000; 
+            display: none; 
+            align-items: center; 
+            justify-content: center; 
+        }
+
+        .scare-gif { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+            animation: shake 0.1s infinite; 
+        }
+    </style>
+</head>
+<body>
+
+    <div id="main-menu" class="screen" style="display: flex;">
+        <h1 style="font-size: 60px; letter-spacing: 5px;">FIVE NIGHTS</h1>
+        <p style="color: #444; margin-bottom: 40px;">GITHUB MASTER EDITION</p>
+        <button class="menu-btn" onclick="game.start()">START NEW GAME</button>
+    </div>
+
+    <div id="win-screen" class="screen">
+        <h1 style="font-size: 80px;">6 AM</h1>
+        <p>THE NIGHT IS OVER</p>
+        <button class="menu-btn" onclick="location.reload()">REPLAY</button>
+    </div>
+
+    <div id="game-screen">
+        <div id="hud">
+            <h1 id="clk" style="font-size: 40px;">12 AM</h1>
+            <h2 id="pwr" style="color: #2ecc71;">POWER: 100%</h2>
+        </div>
+
+        <div id="left-hall" class="door-hall">
+            <div id="ld" class="door-block"></div>
+            <img id="bonnie-img" class="sprite" src="https://raw.githubusercontent.com/Mest-The-Best/FNAF-Assets/main/bonnie_door.png">
+        </div>
+
+        <div id="right-hall" class="door-hall">
+            <div id="rd" class="door-block"></div>
+            <img id="chica-img" class="sprite" src="https://raw.githubusercontent.com/Mest-The-Best/FNAF-Assets/main/chica_door.png">
+        </div>
+
+        <div style="position: absolute; left: 10px; top: 40%; display: flex; flex-direction: column; gap: 10px;">
+            <button class="menu-btn" style="width: 80px; padding: 10px;" onclick="game.door('left')">DOOR</button>
+            <button class="menu-btn" style="width: 80px; padding: 10px;" onmousedown="game.light('left', true)" onmouseup="game.light('left', false)">LIGHT</button>
+        </div>
+
+        <div style="position: absolute; right: 10px; top: 40%; display: flex; flex-direction: column; gap: 10px;">
+            <button class="menu-btn" style="width: 80px; padding: 10px;" onclick="game.door('right')">DOOR</button>
+            <button class="menu-btn" style="width: 80px; padding: 10px;" onmousedown="game.light('right', true)" onmouseup="game.light('right', false)">LIGHT</button>
+        </div>
+
+        <button class="menu-btn" style="position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 400px; z-index: 2000; text-align: center;" onclick="game.toggleCam()">[ FLIP MONITOR ]</button>
+
+        <div id="camera-feed">
+            <div id="cam-display">
+                <div id="static-overlay" style="display: block;"></div>
+                <h1 id="cam-id" style="color: #2ecc71; z-index: 15; font-size: 50px;">CAM 1A</h1>
+            </div>
+            <div style="margin-top: 10px; display: flex; gap: 10px;">
+                <button class="menu-btn" style="width: 60px;" onclick="game.setCam('1A')">1A</button>
+                <button class="menu-btn" style="width: 60px;" onclick="game.setCam('2A')">2A</button>
+                <button class="menu-btn" style="width: 60px;" onclick="game.setCam('4B')">4B</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="scare-layer">
+        <img class="scare-gif" src="https://raw.githubusercontent.com/Mest-The-Best/FNAF-Assets/main/freddy_jumpscare.gif">
+    </div>
+
+    <script>
+        const game = {
+            active: false,
+            power: 100,
+            time: 0,
+            cams: false,
+            doors: { left: false, right: false },
+            locs: { bonnie: '1A', chica: '1A' },
+            sfx: new Audio('https://www.soundjay.com/human/man-screaming-01.mp3'),
+
+            start: function() {
+                document.getElementById('main-menu').style.display = 'none';
+                document.getElementById('game-screen').style.display = 'block';
+                this.active = true;
+                this.run();
+            },
+
+            door: function(side) {
+                this.doors[side] = !this.doors[side];
+                const d = document.getElementById(side === 'left' ? 'ld' : 'rd');
+                d.classList.toggle('closed', this.doors[side]);
+            },
+
+            light: function(side, on) {
+                const h = document.getElementById(side + '-hall');
+                h.classList.toggle('light-on', on);
+                
+                if(side === 'left') {
+                    const b = document.getElementById('bonnie-img');
+                    b.style.display = (on && this.locs.bonnie === 'DOOR') ? 'block' : 'none';
+                }
+                
+                if(side === 'right') {
+                    const c = document.getElementById('chica-img');
+                    c.style.display = (on && this.locs.chica === 'DOOR') ? 'block' : 'none';
+                }
+            },
+
+            toggleCam: function() {
+                this.cams = !this.cams;
+                const f = document.getElementById('camera-feed');
+                f.style.display = this.cams ? 'flex' : 'none';
+            },
+
+            setCam: function(id) {
+                document.getElementById('cam-id').innerText = "CAM " + id;
+            },
+
+            end: function() {
+                this.active = false;
+                this.sfx.play();
+                document.getElementById('scare-layer').style.display = 'flex';
+                setTimeout(() => {
+                    location.reload();
+                }, 3000);
+            },
+
+            run: function() {
+                // POWER LOGIC
+                setInterval(() => {
+                    if(!this.active) return;
+                    let drain = 0.15;
+                    if(this.doors.left) drain += 0.4;
+                    if(this.doors.right) drain += 0.4;
+                    if(this.cams) drain += 0.3;
+                    
+                    this.power -= drain;
+                    const p = document.getElementById('pwr');
+                    p.innerText = "POWER: " + Math.max(0, Math.floor(this.power)) + "%";
+                    
+                    if(this.power <= 0) {
+                        this.end();
+                    }
+                }, 1000);
+
+                // TIME LOGIC
+                setInterval(() => {
+                    if(!this.active) return;
+                    this.time++;
+                    document.getElementById('clk').innerText = this.time + " AM";
+                    
+                    if(this.time === 6) {
+                        document.getElementById('game-screen').style.display = 'none';
+                        document.getElementById('win-screen').style.display = 'flex';
+                        this.active = false;
+                    }
+                }, 60000);
+
+                // AI LOGIC
+                setInterval(() => {
+                    if(!this.active) return;
+                    
+                    if(Math.random() > 0.6) {
+                        this.locs.bonnie = (this.locs.bonnie === '1A' ? 'DOOR' : '1A');
+                    }
+                    
+                    if(Math.random() > 0.7) {
+                        this.locs.chica = (this.locs.chica === '1A' ? 'DOOR' : '1A');
+                    }
+                    
+                    // KILL CHECK
+                    const bKill = (this.locs.bonnie === 'DOOR' && !this.doors.left);
+                    const cKill = (this.locs.chica === 'DOOR' && !this.doors.right);
+                    
+                    if(bKill || cKill) {
+                        setTimeout(() => {
+                            if(this.active) this.end();
+                        }, 4000);
+                    }
+                }, 8000);
+            }
+        };
+    </script>
+</body>
+</html>
